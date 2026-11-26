@@ -1,6 +1,44 @@
 import AppKit
 import SwiftUI
 
+/// A solid tray that tucks `radius` under the frosted input, with concave corners
+/// where it meets the input. `.top` is the message tray above the input, `.bottom`
+/// is the controls footer below it. The outer corners come from the shell's clip.
+struct TrayShape: Shape {
+    enum Side { case top, bottom }
+    let side: Side
+    var radius: CGFloat = Theme.radius
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(radius, rect.width / 2, rect.height)
+        var path = Path()
+        switch side {
+        case .bottom:
+            // Ears rise to the top edge at the far left and right.
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY + r),
+                        tangent2End: CGPoint(x: rect.minX + r, y: rect.minY + r), radius: r)
+            path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY + r))
+            path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY + r),
+                        tangent2End: CGPoint(x: rect.maxX, y: rect.minY), radius: r)
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        case .top:
+            // Ears drop to the bottom edge at the far left and right.
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY - r),
+                        tangent2End: CGPoint(x: rect.maxX - r, y: rect.maxY - r), radius: r)
+            path.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY - r))
+            path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY - r),
+                        tangent2End: CGPoint(x: rect.minX, y: rect.maxY), radius: r)
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
 /// The external-link mark from Float's design, drawn on its original 24-unit grid.
 struct OpenInT3Shape: Shape {
     func path(in rect: CGRect) -> Path {

@@ -3,7 +3,9 @@ import FloatCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The conversation scrolls behind a frosted card containing the input and its controls.
+/// One shell, three layers: a solid message tray on top, the frosted input in the
+/// middle, and the solid controls footer. Both trays tuck under the input with
+/// concave corners, like the nordbones T3 composer.
 struct FloatView: View {
     @ObservedObject var chat: ChatState
     let resize: (CGFloat, Bool) -> Void
@@ -17,11 +19,12 @@ struct FloatView: View {
     @State private var isProjectPickerOpen = false
     @StateObject private var composerMenu = ComposerMenuState()
     @State private var editorHeight: CGFloat = ceil(ComposerText.lineHeight)
+    @State private var inputHeight: CGFloat = 44
     @State private var composerHeight: CGFloat = 86
     @State private var nonConversationHeight: CGFloat?
     @State private var timelineHeight: CGFloat = 0
     @State private var timelineBottom: CGFloat = 0
-    @State private var composerTop: CGFloat = 0
+    @State private var inputTop: CGFloat = 0
     @State private var followsLatest = true
     @State private var latestRequest = 0
     @State private var copiedMessage: String?
@@ -97,13 +100,46 @@ struct FloatView: View {
         VStack(spacing: 0) {
             if showsTray { header }
             if chat.hasConversation {
-                conversation.padding(.bottom, -composerHeight)
+                conversation.padding(.bottom, -inputHeight)
             } else if chat.hasTrayNotice {
                 noticeCard
                     .padding(14)
                 Spacer(minLength: 0)
             }
-            composer
+            VStack(spacing: 0) {
+                input
+                    .background { inputBackdrop.clipShape(inputShape) }
+                    .background(ComposerMenuAnchor(chat: chat, menu: composerMenu))
+                    .background {
+                        if !showsTray { switcherAnchor(compact: true) }
+                    }
+                    .overlay(alignment: .top) {
+                        if showsTray {
+                            TrayShape(side: .top)
+                                .fill(Theme.tray)
+                                .frame(height: Theme.radius)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .overlay {
+                        inputShape
+                            .strokeBorder(Theme.text.opacity(0.09), lineWidth: 1 / displayScale)
+                            .allowsHitTesting(false)
+                    }
+                    .overlay(alignment: .top) {
+                        PanelDragHandle()
+                            .frame(height: 6)
+                            .accessibilityHidden(true)
+                    }
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.shellSpace)) }) {
+                        inputHeight = $0.height
+                        inputTop = $0.minY
+                    }
+                    // Keep the input rim separate from the shell border; the footer remains full width.
+                    .padding(.horizontal, Self.inputSideInset)
+                footer
+            }
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { composerHeight = ceil($0) }
         }
         .coordinateSpace(name: Self.shellSpace)
         .background(Theme.tray)
@@ -172,46 +208,19 @@ struct FloatView: View {
         .padding(.bottom, Self.contextShadowBottom)
     }
 
-    private var composer: some View {
-        VStack(spacing: 0) {
-            input
-                .background(ComposerMenuAnchor(chat: chat, menu: composerMenu))
-                .background {
-                    if !showsTray { switcherAnchor(compact: true) }
-                }
-            footer
-        }
-        .background { composerBackdrop.clipShape(inputShape) }
-        .overlay {
-            inputShape
-                .strokeBorder(Theme.text.opacity(0.09), lineWidth: 1 / displayScale)
-                .allowsHitTesting(false)
-        }
-        .overlay(alignment: .top) {
-            PanelDragHandle()
-                .frame(height: 6)
-                .accessibilityHidden(true)
-        }
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.shellSpace)) }) {
-            composerHeight = ceil($0.height)
-            composerTop = $0.minY
-        }
-        .padding(.horizontal, Self.inputSideInset)
-    }
-
-    @ViewBuilder private var composerBackdrop: some View {
+    @ViewBuilder private var inputBackdrop: some View {
         if reduceTransparency {
             Theme.raised
         } else {
             ZStack {
                 Theme.tray
-                if chat.hasConversation, timelineBottom > composerTop {
+                if chat.hasConversation, timelineBottom > inputTop {
                     // Sample the timeline at its scroll position and blur only the portion under the input.
                     GeometryReader { geometry in
                         timeline
                             .frame(width: geometry.size.width)
                             .fixedSize(horizontal: false, vertical: true)
-                            .offset(y: timelineBottom - timelineHeight - composerTop)
+                            .offset(y: timelineBottom - timelineHeight - inputTop)
                     }
                     .blur(radius: 2.5)
                 }
@@ -233,8 +242,8 @@ struct FloatView: View {
                         timelineHeight = $0.height
                         timelineBottom = $0.maxY
                     }
-                // Leave room for the entire card where it overlaps the scroll view.
-                Color.clear.frame(height: composerHeight)
+                // Leave room for the composer where it overlaps the scroll view.
+                Color.clear.frame(height: inputHeight)
             }
             .background(OverlayScrollers())
             .background(ConversationScrollAnchor(
@@ -245,7 +254,7 @@ struct FloatView: View {
         }
         .contentMargins(.trailing, 4, for: .scrollIndicators)
         .contentMargins(.top, 4, for: .scrollIndicators)
-        .contentMargins(.bottom, composerHeight + 4, for: .scrollIndicators)
+        .contentMargins(.bottom, inputHeight + 4, for: .scrollIndicators)
         .flashScrollKnobsOnHover()
         .mask {
             VStack(spacing: 0) {
@@ -268,7 +277,7 @@ struct FloatView: View {
                         .overlay { Capsule().strokeBorder(Theme.hairline, lineWidth: 1) }
                 }
                 .floatButtonStyle(in: Capsule())
-                .padding(.bottom, composerHeight + 7)
+                .padding(.bottom, inputHeight + 7)
             }
         }
         .accessibilityLabel("Conversation")
@@ -644,9 +653,11 @@ struct FloatView: View {
                     .help(chat.noticeDetail ?? notice)
             }
         }
-        .padding(.top, 14)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        // T3's composer body (nordbones: `padding: 0.75rem 1rem`) gives 12pt above and
+        // below; the sides stay at 20pt, already wider than T3's 16.
+        .padding(.top, 12)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
     }
 
     private var draftImages: some View {
@@ -697,6 +708,11 @@ struct FloatView: View {
         }
         .padding(.horizontal, Self.footerButtonInset)
         .frame(height: 40)
+        .background {
+            TrayShape(side: .bottom)
+                .fill(Theme.tray)
+                .padding(.top, -Theme.radius)
+        }
     }
 
     private var followUpButton: some View {
