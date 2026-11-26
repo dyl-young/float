@@ -789,15 +789,15 @@ final class ChatState: ObservableObject {
         sentSkills = [:]
     }
 
-    func openThread() {
-        guard let url = reference?.desktopURL else { return }
-        if !NSWorkspace.shared.open(url) {
-            needsT3 = true
-            setNotice(
-                "Float couldn't open the thread in T3 Code.", title: "Can't open T3",
-                kind: .connection
-            )
-        }
+    func openThread() -> Bool {
+        guard let url = reference?.desktopURL else { return false }
+        if NSWorkspace.shared.open(url) { return true }
+        needsT3 = true
+        setNotice(
+            "Float couldn't open the thread in T3 Code.", title: "Can't open T3",
+            kind: .connection
+        )
+        return false
     }
 
     func openProviderSettings(_ instanceId: String) {

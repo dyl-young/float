@@ -10,6 +10,7 @@ struct FloatView: View {
     @ObservedObject var chat: ChatState
     let resize: (CGFloat, Bool) -> Void
     let close: () -> Void
+    let openThreadInT3: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.displayScale) private var displayScale
@@ -288,7 +289,7 @@ struct FloatView: View {
                 HStack(spacing: 6) {
                     Text("Earlier messages ·")
                         .foregroundStyle(Theme.muted)
-                    Button("Open in T3", action: chat.openThread)
+                    Button("Open in T3", action: openThreadInT3)
                         .floatButtonStyle()
                         .foregroundStyle(Theme.accentInk)
                         .disabled(chat.reference?.desktopURL == nil)
@@ -314,7 +315,7 @@ struct FloatView: View {
     private var header: some View {
         HStack(spacing: 6) {
             PanelButton(
-                "Close chat", systemImage: "xmark", size: Self.headerButtonSize, glyphSize: 12, action: close
+                "Close chat · ⌘W", systemImage: "xmark", size: Self.headerButtonSize, glyphSize: 12, action: close
             )
             .disabled(chat.submitting)
             Button(action: chat.requestChatSwitcher) {
@@ -388,8 +389,8 @@ struct FloatView: View {
                 )
                 .disabled(chat.submitting)
                 PanelButton(
-                    openInT3: "Open in T3",
-                    size: Self.headerButtonSize, action: chat.openThread
+                    openInT3: "Open in T3 · ⌘O",
+                    size: Self.headerButtonSize, action: openThreadInT3
                 )
                 .disabled(chat.reference?.desktopURL == nil)
             }
@@ -426,7 +427,7 @@ struct FloatView: View {
 
     private var openAction: NoticeAction? {
         chat.reference?.desktopURL == nil ? nil : NoticeAction(
-            title: "Open in T3", icon: .openInT3, handle: { chat.openThread() }
+            title: "Open in T3", icon: .openInT3, handle: openThreadInT3
         )
     }
 
@@ -509,7 +510,7 @@ struct FloatView: View {
     private var approvalCard: ApprovalCard {
         let canOptIn = chat.reference?.environmentID == nil && !chat.approvalAccessEnabled
         let optIn: (() -> Void)? = canOptIn ? { chat.enableApprovals() } : nil
-        let open: (() -> Void)? = chat.reference?.desktopURL == nil ? nil : { chat.openThread() }
+        let open: (() -> Void)? = chat.reference?.desktopURL == nil ? nil : openThreadInT3
         return ApprovalCard(request: chat.activeApproval, count: chat.pendingApprovals.count,
                             preview: chat.approvalPreview, optIn: optIn,
                             busy: chat.stopping || chat.approvalAccessBusy || chat.respondingToApproval,

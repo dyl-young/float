@@ -88,10 +88,10 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
         logger.info("Opened panel \(panel.windowNumber) (visible \(panel.isVisible), level \(panel.level.rawValue))")
     }
 
-    private func hide() {
+    private func hide(restorePreviousApp: Bool = true) {
         _ = panel?.closePicker()
         panel?.orderOut(nil)
-        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
+        if restorePreviousApp, NSApp.isActive, let previousApp, !previousApp.isTerminated {
             previousApp.activate()
         }
         previousApp = nil
@@ -100,8 +100,13 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     private func closeChat() {
-        chat.newChat()
+        guard !chat.submitting else { return }
+        if chat.hasConversation || chat.hasTrayNotice { chat.newChat() }
         hide()
+    }
+
+    private func openThreadInT3() {
+        if chat.openThread() { hide(restorePreviousApp: false) }
     }
 
     private func makePanel() -> FloatPanel {
@@ -123,6 +128,9 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.delegate = self
+        panel.updateFocusAppearance()
+        panel.closeChat = { [weak self] in self?.closeChat() }
+        panel.openThreadInT3 = { [weak self] in self?.openThreadInT3() }
         panel.dismiss = { [weak self] in self?.hide() }
         panel.startNewChat = { [weak self] in self?.chat.newChat() }
         panel.openChatSwitcher = { [weak self] in self?.chat.requestChatSwitcher() }
@@ -141,7 +149,8 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
             DispatchQueue.main.async {
                 self?.resize(to: height, trayVisible: trayVisible)
             }
-        }, close: { [weak self] in self?.closeChat() }))
+        }, close: { [weak self] in self?.closeChat() },
+           openThreadInT3: { [weak self] in self?.openThreadInT3() }))
         host.sizingOptions = []
         panel.contentView = host
         self.panel = panel

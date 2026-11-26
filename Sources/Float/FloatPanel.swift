@@ -44,7 +44,7 @@ final class PickerPanel: EditingPanel {
         let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
         if modifiers == .command, let parent = parent as? FloatPanel {
             switch event.charactersIgnoringModifiers?.lowercased() {
-            case "k", "n": return parent.performKeyEquivalent(with: event)
+            case "k", "n", "o", "w": return parent.performKeyEquivalent(with: event)
             default: break
             }
         }
@@ -62,6 +62,8 @@ private extension NSEvent {
 
 @MainActor
 final class FloatPanel: EditingPanel {
+    var closeChat: (() -> Void)?
+    var openThreadInT3: (() -> Void)?
     var dismiss: (() -> Void)?
     var startNewChat: (() -> Void)?
     var openChatSwitcher: (() -> Void)?
@@ -121,6 +123,20 @@ final class FloatPanel: EditingPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
+    override func becomeKey() {
+        super.becomeKey()
+        updateFocusAppearance()
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        updateFocusAppearance()
+    }
+
+    func updateFocusAppearance() {
+        alphaValue = isKeyWindow ? 1 : 0.9
+    }
+
     func setScreenSharingHidden(_ hidden: Bool) {
         captureSharingType = hidden ? .none : .readOnly
         sharingType = captureSharingType
@@ -137,6 +153,12 @@ final class FloatPanel: EditingPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
         switch (event.charactersIgnoringModifiers?.lowercased(), modifiers) {
+        case ("o", .command):
+            if !event.isARepeat { openThreadInT3?() }
+            return true
+        case ("w", .command):
+            if !event.isARepeat { closeChat?() }
+            return true
         case ("c", .command):
             guard let markdown = MarkdownWebView.focused(in: self) else {
                 return super.performKeyEquivalent(with: event)
