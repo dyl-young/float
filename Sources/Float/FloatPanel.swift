@@ -137,6 +137,12 @@ final class FloatPanel: EditingPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
         switch (event.charactersIgnoringModifiers?.lowercased(), modifiers) {
+        case ("c", .command):
+            guard let markdown = MarkdownWebView.focused(in: self) else {
+                return super.performKeyEquivalent(with: event)
+            }
+            markdown.copySelection()
+            return true
         case ("n", .command):
             if !event.isARepeat {
                 childWindows?.compactMap { $0 as? PickerPanel }.first?.dismiss?()
