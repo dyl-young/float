@@ -4,7 +4,7 @@ These mockups are the source of truth for Float's UI. When the app and a mockup 
 
 | File | Shows |
 | --- | --- |
-| `shell-states.png`, `float-mockups.html` | The shell: a solid message tray, the frosted input and a solid footer, with concave corners where they meet. Also every state: summoned, pasted images, working, replied, needs approval, asks a question, T3 offline, model picker. |
+| `shell-states.png`, `float-mockups.html` | The shell mockups show the earlier split input and footer. Also every state: summoned, pasted images, working, replied, needs approval, asks a question, T3 offline, model picker. |
 | `pickers.png`, `float-pickers.html` | Choosing a machine and a project (new chats only, never a branch or checkout), and the model picker across providers: favourites, provider tabs, search, disabled provider. |
 | `assets/providers/` | T3's own provider icons, copied from the T3 repo: `codex.svg` (T3 uses the OpenAI mark for Codex, in the text colour), `claude.svg` (`#D97757` in dark, `#B85A3E` in light), `cursor.svg` (`#EDECEC` in dark, `#2E3440` in light), and `antigravity.png` (T3 ships it as a 128px PNG). Float uses these exact assets, never redrawn approximations. |
 | `logo.png`, `float-*.svg` | The cloud logo: app icon, template glyph for the menu bar, and the filled variant. |
@@ -47,8 +47,8 @@ Hover and keyboard highlight use the highlight colour: the text colour at 6% in 
 
 ## Fixed rules
 
-- **Opaque panel, frosted input.** The panel is opaque, so the desktop never shows through. The conversation scrolls up *behind* the frosted input, and the input blurs the message text under it, as in T3's composer. The solid footer tucks under the input with concave corners. The input's top corners are drawn as solid concave ears over the scrolling content.
-- **Composer text.** It matches T3's composer rhythm: 14pt text in a 1.625× line (22.75pt, T3's `leading-relaxed`), with the extra height split evenly above and below the glyphs. There's 12pt of padding above and below the text (nordbones `padding: 0.75rem 1rem`) and 20pt at the sides. The placeholder sits in the same line, so it lines up with typed text.
+- **Composer surface.** The text area and its controls share one frosted card with a single rounded outline. The conversation scrolls behind the card. The panel drops to 90% opacity when it loses keyboard focus.
+- **Composer text.** It matches T3's composer rhythm: 14pt text in a 1.625× line (22.75pt, T3's `leading-relaxed`), with the extra height split evenly above and below the glyphs. The text area has 14pt of top padding, 8pt of bottom padding and 16pt at the sides. The placeholder sits in the same line, so it lines up with typed text.
 - **Input rim.** As in T3, the frosted input has a 1px hairline ring (foreground at about 9%) that follows its 16pt corners all the way round, so it reads as its own inset card. The input is inset 1pt from the shell's left and right edges, so a 1pt strip of solid tray separates the shell border from the rim and the two lines never merge.
 
 - **Corner radius:** 16 for the shell, 12 for your message bubbles, 10 for cards and menus, 6 for chips.
@@ -69,5 +69,5 @@ Hover and keyboard highlight use the highlight colour: the text colour at 6% in 
 - **Disabled buttons:** a disabled button is always readable. A disabled primary button (for example Send answer before an option is picked, or Allow while a decision is in flight) switches to the ghost style: no fill, the panel's hairline, label in the muted colour at full opacity. Never accent-coloured text on a dimmed accent fill. It becomes the filled accent button the moment it's enabled.
 - **No focus rings:** Float's own buttons, rows and chips never show macOS's blue focus ring. Keyboard focus shows the same way as hover: the highlight colour. The only visible focus is the caret in a text field.
 - **Scroll bars:** overlay knobs only, never a track, everywhere (conversation, input, pickers, code blocks).
-- **Keyboard:** ⌥Space toggles Float, Esc hides it (or closes an open picker first), Return sends, ⇧Return adds a new line, the standard editing keys work in the input (⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, ⇧⌘Z), ⌘V also pastes images, ⌘N starts a new chat, ⌘K opens the chat switcher, ⇧⌘M opens the model picker, ⇧⌘P the project picker, ⇧⌘H the Run on picker, ⌘. stops a run.
+- **Keyboard:** ⌥Space toggles Float, Esc hides it (or closes an open picker first), Return sends, ⇧Return adds a new line, the standard editing keys work in the input (⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, ⇧⌘Z), ⌘V also pastes images, ⌘N starts a new chat, ⌘O opens the chat in T3 and hides Float, ⌘W uses the close button action, ⌘Q quits Float, ⌘K opens the chat switcher, ⇧⌘M opens the model picker, ⇧⌘P the project picker, ⇧⌘H the Run on picker, ⌘. stops a run.
 - **Shared centre lines:** the header's × sits on the same vertical centre line as the footer's paperclip, and Open in T3 on the same line as the send ring, 21pt in from each inner edge of the shell.

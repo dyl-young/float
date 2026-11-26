@@ -5,10 +5,14 @@ import SwiftUI
 @MainActor
 class EditingPanel: NSPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "q" {
+            if !event.isARepeat { NSApp.terminate(nil) }
+            return true
+        }
         guard let editor = firstResponder as? NSTextView else {
             return super.performKeyEquivalent(with: event)
         }
-        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
         switch (event.charactersIgnoringModifiers?.lowercased(), modifiers) {
         case ("a", .command): editor.selectAll(nil)
         case ("c", .command): editor.copy(nil)
