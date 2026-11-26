@@ -40,6 +40,7 @@ public struct ImageAttachment: Identifiable, Equatable, Sendable {
 }
 
 public struct ThreadReference: Codable, Equatable, Sendable {
+    public static let desktopPromptLimit = 8_000
     public let threadId: String
     public let link: URL?
     public let environmentID: String?
@@ -77,6 +78,22 @@ public struct ThreadReference: Codable, Equatable, Sendable {
             return URL(string: "t3code://threads/\(path[1])/\(path[2])")
         }
         return nil
+    }
+
+    public func desktopURL(prefilling draft: String) -> URL? {
+        let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty else { return desktopURL }
+        guard prompt.utf16.count <= Self.desktopPromptLimit,
+            let desktopURL,
+            var parts = URLComponents(url: desktopURL, resolvingAgainstBaseURL: false)
+        else { return nil }
+        var query = parts.queryItems ?? []
+        query.removeAll { $0.name == "prompt" }
+        query.append(URLQueryItem(name: "prompt", value: prompt))
+        parts.queryItems = query
+        // T3 reads this with URLSearchParams, which interprets an unescaped plus as a space.
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return parts.url
     }
 
     private static let threadPathCharacters = CharacterSet.alphanumerics.union(

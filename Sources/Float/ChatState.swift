@@ -789,14 +789,25 @@ final class ChatState: ObservableObject {
         sentSkills = [:]
     }
 
-    func openThread() -> Bool {
-        guard let url = reference?.desktopURL else { return false }
-        if NSWorkspace.shared.open(url) { return true }
-        needsT3 = true
-        setNotice(
-            "Float couldn't open the thread in T3 Code.", title: "Can't open T3",
-            kind: .connection
-        )
+    func openThread(copyingImagesWith clipboard: DraftImageClipboard? = nil) -> Bool {
+        guard let reference, let threadURL = reference.desktopURL else { return false }
+        let url = clipboard == nil ? threadURL : reference.desktopURL(prefilling: prompt.text)
+        guard let url else {
+            setNotice("T3 links accept up to 8,000 characters. Your draft is still here.", kind: .input)
+            return false
+        }
+        do {
+            let open = { NSWorkspace.shared.open(url) }
+            let opened = try clipboard?.copy(images, opening: open) ?? open()
+            guard !opened else { return true }
+            needsT3 = true
+            setNotice(
+                "Float couldn't open the thread in T3 Code.", title: "Can't open T3",
+                kind: .connection
+            )
+        } catch {
+            setNotice("Float couldn't copy the images for T3. Your draft is still here.", kind: .input)
+        }
         return false
     }
 

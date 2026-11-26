@@ -9,6 +9,7 @@ import SwiftUI
 private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let logger = Logger(subsystem: "com.dylyoung.float", category: "panel")
     private let chat: ChatState
+    private let draftImageClipboard = DraftImageClipboard()
     private let sizing: PanelSizing
     private var panel: FloatPanel?
     private var statusItem: NSStatusItem?
@@ -105,8 +106,10 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
         hide()
     }
 
-    private func openThreadInT3() {
-        if chat.openThread() { hide(restorePreviousApp: false) }
+    private func openThreadInT3(handoffDraft: Bool = false) {
+        if chat.openThread(copyingImagesWith: handoffDraft ? draftImageClipboard : nil) {
+            hide(restorePreviousApp: false)
+        }
     }
 
     private func makePanel() -> FloatPanel {
@@ -130,7 +133,7 @@ private final class FloatApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
         panel.delegate = self
         panel.updateFocusAppearance()
         panel.closeChat = { [weak self] in self?.closeChat() }
-        panel.openThreadInT3 = { [weak self] in self?.openThreadInT3() }
+        panel.openThreadInT3 = { [weak self] in self?.openThreadInT3(handoffDraft: true) }
         panel.dismiss = { [weak self] in self?.hide() }
         panel.startNewChat = { [weak self] in self?.chat.newChat() }
         panel.openChatSwitcher = { [weak self] in self?.chat.requestChatSwitcher() }
